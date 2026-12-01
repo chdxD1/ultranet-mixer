@@ -1,0 +1,13 @@
+# ISE build directories (one per MODE)
+fpga/ise/build_*/
+fpga/ise/*.log
+# Icarus Verilog output
+fpga/sim/build/
+# UI state (fader positions, names)
+web/state.json
+web/state_fpga.json
+# Python / PlatformIO
+__pycache__/
+*.pyc
+.pio/
+.vscode/

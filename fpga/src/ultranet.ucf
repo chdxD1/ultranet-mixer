@@ -1,0 +1,60 @@
+# Mojo V3 (Spartan-6 XC6SLX9-2TQG144) pin constraints for ultranet_top.
+# Fixed board pins are from the Mojo base project. The Ultranet / TDM pins
+# are a free choice on the IO headers; check them against the Mojo V3
+# pinout sheet before soldering.
+
+NET "clk" TNM_NET = clk;
+TIMESPEC TS_clk = PERIOD "clk" 50 MHz HIGH 50%;
+
+NET "clk"   LOC = P56 | IOSTANDARD = LVTTL;
+NET "rst_n" LOC = P38 | IOSTANDARD = LVTTL;
+NET "cclk"  LOC = P70 | IOSTANDARD = LVTTL;
+
+NET "led<0>" LOC = P134 | IOSTANDARD = LVTTL;
+NET "led<1>" LOC = P133 | IOSTANDARD = LVTTL;
+NET "led<2>" LOC = P132 | IOSTANDARD = LVTTL;
+NET "led<3>" LOC = P131 | IOSTANDARD = LVTTL;
+NET "led<4>" LOC = P127 | IOSTANDARD = LVTTL;
+NET "led<5>" LOC = P126 | IOSTANDARD = LVTTL;
+NET "led<6>" LOC = P124 | IOSTANDARD = LVTTL;
+NET "led<7>" LOC = P123 | IOSTANDARD = LVTTL;
+
+NET "spi_mosi"       LOC = P44 | IOSTANDARD = LVTTL;
+NET "spi_miso"       LOC = P45 | IOSTANDARD = LVTTL;
+NET "spi_ss"         LOC = P48 | IOSTANDARD = LVTTL;
+NET "spi_sck"        LOC = P43 | IOSTANDARD = LVTTL;
+NET "spi_channel<0>" LOC = P46 | IOSTANDARD = LVTTL;
+NET "spi_channel<1>" LOC = P61 | IOSTANDARD = LVTTL;
+NET "spi_channel<2>" LOC = P62 | IOSTANDARD = LVTTL;
+NET "spi_channel<3>" LOC = P65 | IOSTANDARD = LVTTL;
+
+NET "avr_tx"      LOC = P55 | IOSTANDARD = LVTTL;
+NET "avr_rx"      LOC = P59 | IOSTANDARD = LVTTL;
+NET "avr_rx_busy" LOC = P39 | IOSTANDARD = LVTTL;
+
+# --- Ultranet in (from MAX3280E RO pins) ---
+NET "aes_in<0>" LOC = P50 | IOSTANDARD = LVTTL;
+NET "aes_in<1>" LOC = P51 | IOSTANDARD = LVTTL;
+# asynchronous inputs, sampled by the 150 MHz clock
+NET "aes_in<*>" TIG;
+
+# --- TDM8 out, lane 0 -> ADAU1466 BCK_I0 / LRCK_I0 / SDAT_I0 ---
+NET "tdm_bclk<0>" LOC = P40 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+NET "tdm_fs<0>"   LOC = P41 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+NET "tdm_sd<0>"   LOC = P34 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+
+# --- TDM8 out, lane 1 -> ADAU1466 BCK_I1 / LRCK_I1 / SDAT_I1 ---
+NET "tdm_bclk<1>" LOC = P35 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+NET "tdm_fs<1>"   LOC = P32 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+NET "tdm_sd<1>"   LOC = P33 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+
+# --- I2S out (MIXER build) -> PCM5102A BCK / LCK / DIN ---
+NET "i2s_bclk" LOC = P30 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+NET "i2s_lrck" LOC = P29 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+NET "i2s_din"  LOC = P27 | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 8;
+
+# --- clock domain crossings (toggle synchronisers + frame-stable data) ---
+NET "u_clk/clk0" TNM_NET = grp_fast;
+NET "u_clk/clk1" TNM_NET = grp_slow;
+TIMESPEC TS_f2s = FROM "grp_fast" TO "grp_slow" TIG;
+TIMESPEC TS_s2f = FROM "grp_slow" TO "grp_fast" TIG;

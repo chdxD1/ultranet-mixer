@@ -1,0 +1,162 @@
+{
+  "_comment": "Maps UI controls to ParamAddress.dat names. Patterns are Python str.format templates ({ch}, {ch:02d}, {coef}, {band}) that are then matched with fnmatch (* and ? allowed). A control whose pattern matches nothing is reported as unresolved and the UI hides it. Controls with 'virtual' are computed by the server (no DSP block of their own).",
+  "fs": 48000,
+  "channels": 16,
+  "registers": {
+    "asrc_lock": "0xF580",
+    "pll_lock": "0xF004",
+    "core_status": "0xF405"
+  },
+  "safeload": {
+    "data": "__SafeLoad_Module__.data_SafeLoad",
+    "address": "__SafeLoad_Module__.address_SafeLoad",
+    "num_lower": "__SafeLoad_Module__.num_SafeLoad_lower",
+    "num_upper": "__SafeLoad_Module__.num_SafeLoad_upper",
+    "settle_ms": 1.5
+  },
+  "meters": {
+    "pattern": "*.rms",
+    "format": "mean_square",
+    "floor_db": -100,
+    "_channels": "explicit per-channel detector names, index = channel 0..15 (UI Ch 1..16); a name missing from ParamAddress.dat leaves that strip's meter empty",
+    "channels": [
+      "SingleBandLevelDetS3003.rms",
+      "SingleBandLevelDetS3005.rms",
+      "SingleBandLevelDetS3006.rms",
+      "SingleBandLevelDetS3007.rms",
+      "SingleBandLevelDetS3008.rms",
+      "SingleBandLevelDetS3009.rms",
+      "SingleBandLevelDetS30010.rms",
+      "SingleBandLevelDetS30011.rms",
+      "SingleBandLevelDetS30012.rms",
+      "SingleBandLevelDetS30013.rms",
+      "SingleBandLevelDetS30014.rms",
+      "SingleBandLevelDetS30015.rms",
+      "SingleBandLevelDetS30016.rms",
+      "SingleBandLevelDetS30017.rms",
+      "SingleBandLevelDetS30018.rms",
+      "SingleBandLevelDetS30019.rms"
+    ],
+    "labels": {
+      "SingleBandLevelDetS3001.rms": "Master L",
+      "SingleBandLevelDetS3002.rms": "Master R",
+      "SingleBandLevelDetS3004.rms": "Master R post-comp",
+      "*_FullRange1.rms": "Comp detector"
+    },
+    "gain_reduction": {
+      "pre": "SingleBandLevelDetS3002.rms",
+      "post": "SingleBandLevelDetS3004.rms"
+    }
+  },
+  "mixer": {
+    "left": "NxNMixS3004p6Alg1.vol_00_{ch:02d}",
+    "right": "NxNMixS3004p6Alg1.vol_01_{ch:02d}",
+    "pan_law": "constant_power",
+    "level_min_db": -90,
+    "level_max_db": 10,
+    "master_volume": {
+      "min_db": -90,
+      "max_db": 6,
+      "default_db": 0
+    }
+  },
+  "eq": {
+    "pattern": "EQFilterSPS300Alg1.{coef}_{band}",
+    "coefs": [
+      "B2",
+      "B1",
+      "B0",
+      "A2",
+      "A1"
+    ],
+    "bands": {
+      "1": {
+        "types": [
+          "peaking",
+          "lowshelf"
+        ],
+        "default": {
+          "type": "peaking",
+          "freq": 100,
+          "gain_db": 0,
+          "q": 0.707
+        }
+      },
+      "2": {
+        "types": [
+          "peaking"
+        ],
+        "default": {
+          "type": "peaking",
+          "freq": 1000,
+          "gain_db": 0,
+          "q": 1.0
+        }
+      },
+      "3": {
+        "types": [
+          "peaking",
+          "highshelf"
+        ],
+        "default": {
+          "type": "peaking",
+          "freq": 8000,
+          "gain_db": 0,
+          "q": 0.707
+        }
+      }
+    }
+  },
+  "controls": {
+    "input_gain": {
+      "section": "channel",
+      "label": "Input gain",
+      "pattern": "ASRCInwithGainAlg2.gain{ch}",
+      "kind": "db",
+      "min": -60,
+      "max": 20,
+      "default": 0
+    },
+    "master_volume": {
+      "section": "master",
+      "label": "Master volume",
+      "virtual": "mixer_scale",
+      "kind": "db",
+      "min": -90,
+      "max": 6,
+      "default": 0
+    }
+  },
+  "compressor": {
+    "points": "TwoChanRMS*_FullRange*.points",
+    "count": 54,
+    "level_start_db": -133,
+    "level_step_db": 3,
+    "default_table": {
+      "gain": 1.0,
+      "last": 0.70710678
+    },
+    "write": "safeload",
+    "threshold": {
+      "min": -60,
+      "max": 0,
+      "default": 0
+    },
+    "ratio": {
+      "min": 1,
+      "max": 20,
+      "default": 1,
+      "inf": "inf"
+    },
+    "knee": {
+      "min": 0,
+      "max": 30,
+      "default": 0
+    },
+    "makeup": {
+      "min": 0,
+      "max": 24,
+      "default": 0
+    }
+  }
+}

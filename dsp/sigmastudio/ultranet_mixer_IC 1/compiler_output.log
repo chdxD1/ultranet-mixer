@@ -1,0 +1,51 @@
+ADAU145X Assembler, Analog Devices Inc.
+Version: 4.7.0,1827  (built 4/5/2022)
+
+##### Compile Started: Tuesday, December 1, 2026 1:40:12 PM #####
+ADAU145X Assembler, Analog Devices Inc.
+Version: 4.7.0,1827  (built 4/5/2022)
+
+##### Compile Started: Tuesday, December 1, 2026 1:40:12 PM #####
+##### Compile succeeded:  0 errors, 0 warnings #####
+
+##### Summary #####
+DM0 RAM used:       00399    (of 40960)
+DM1 RAM used:       00051    (of 40960)
+PM  RAM used(Data): 00000    (of 24576)
+PM  RAM used(Inst): 00478    (of 24576) 447 instructions (32bit: 416  64bit: 31)
+Total PM used:      00478    (of 24576)
+
+--------------------------------------------------------------------------------------
+STREAM                        Inst      Inst      DM0     DM1     PM
+Instance                      (cycles)  (size)    
+--------------------------------------------------------------------------------------
+STACK                          -         -        16      0       0       
+Compressor1                   53        57        61      2       0
+NxM Mixer1                    39        55        32      2       0
+FRAMEWORK                     60        42        4       8       0
+AsrcIn2                       32        32        16      16      0
+Level2                        13        13        14      1       0
+Level1                        13        13        14      1       0
+Level19                       13        13        14      1       0
+Level18                       13        13        14      1       0
+Level17                       13        13        14      1       0
+Level16                       13        13        14      1       0
+Level15                       13        13        14      1       0
+Level14                       13        13        14      1       0
+Level13                       13        13        14      1       0
+Level12                       13        13        14      1       0
+Level11                       13        13        14      1       0
+Level10                       13        13        14      1       0
+Level9                        13        13        14      1       0
+Level8                        13        13        14      1       0
+Level7                        13        13        14      1       0
+Level6                        13        13        14      1       0
+Level5                        13        13        14      1       0
+Level3                        13        13        14      1       0
+Level4                        13        13        14      1       0
+Output1                       3         3         0       0       0
+--------------------------------------------------------------------------------------
+Total                         434       436       395     47      0
+--------------------------------------------------------------------------------------
+(% Fs=48.0kHz)                8%        2%        1%      1%      0%
+

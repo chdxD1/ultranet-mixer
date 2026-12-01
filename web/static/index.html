@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultranet Mixer</title>
+<style>
+:root {
+  --bg: #15171b; --panel: #1e2126; --panel2: #262a31; --line: #343941;
+  --fg: #d8dbe0; --dim: #8a909a; --accent: #4fa3ff; --ok: #3ccf6b; --warn: #f0b429; --bad: #ff5c5c;
+  --mute: #d9534f; --meter: linear-gradient(to right, #3ccf6b 0 70%, #f0b429 70% 90%, #ff5c5c 90%);
+  font-size: 13px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; letter-spacing: .03em; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--dim); margin-right: 5px; vertical-align: -1px; }
+.dot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.dot.bad { background: var(--bad); }
+.leds { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: middle; }
+.leds span { width: 9px; height: 9px; border-radius: 2px; background: #474d58; }
+.leds span.on { background: var(--ok); box-shadow: 0 0 4px var(--ok); }
+.leds .gap { width: 5px; background: none; }
+.status-item { color: var(--dim); white-space: nowrap; }
+.status-item b { color: var(--fg); font-weight: 500; }
+.spacer { flex: 1; }
+button { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+button:hover { border-color: var(--accent); }
+button.mute { width: 100%; font-weight: 700; letter-spacing: .05em; }
+button.mute.on { background: var(--mute); border-color: var(--mute); color: #fff; }
+main { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; align-items: flex-start; }
+#strips { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+.strip { width: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 5px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.strip .num { color: var(--dim); font-size: 11px; }
+.strip.linked { border-color: #3b6ea8; }
+.pair { display: flex; gap: 0; }
+.pair .strip:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
+.pair .strip:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
+.linkcol { width: 20px; background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.linkcol button { writing-mode: vertical-rl; transform: rotate(180deg); padding: 10px 2px; font-size: 10px; letter-spacing: .12em; font-weight: 700; color: var(--dim); background: var(--panel2); }
+.linkcol button.on { color: #fff; background: #3b6ea8; border-color: #3b6ea8; }
+.pair.linked .strip { border-color: #3b6ea8; }
+.pair.linked .linkcol { border-color: #3b6ea8; }
+input[type=range]:disabled { opacity: .35; }
+.strip .name { width: 100%; text-align: center; background: transparent; border: 1px solid transparent; color: var(--fg); font: inherit; font-weight: 600; border-radius: 3px; padding: 2px; }
+.strip .name:hover, .strip .name:focus { border-color: var(--line); background: var(--panel2); outline: none; }
+.lbl { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.val { font-variant-numeric: tabular-nums; font-size: 11px; }
+input[type=range] { accent-color: var(--accent); }
+.h { width: 100%; }
+.fader { writing-mode: vertical-lr; direction: rtl; height: 210px; width: 28px; margin: 2px 0; }
+.faderrow { display: flex; align-items: center; gap: 6px; }
+.vmeter { width: 10px; height: 210px; background: #0d0f12; border: 1px solid var(--line); border-radius: 3px; position: relative; overflow: hidden; }
+.vmeter.none { opacity: .25; }
+.vmeter i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(to top, #3ccf6b 0 70%, #f0b429 70% 90%, #ff5c5c 90%); background-size: 100% 210px; background-position: bottom; transition: height 100ms linear; }
+.vmeter b { position: absolute; left: 0; right: 0; height: 2px; background: #fff; bottom: 0; opacity: 0; }
+.vmeter b.on { opacity: .9; }
+.pan { width: 100%; }
+.knob { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 2px; }
+.knob input[type=number] { width: 64px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; font: inherit; font-size: 11px; padding: 2px 4px; text-align: center; }
+.master { display: flex; flex-direction: column; gap: 10px; flex: 1 1 460px; max-width: 760px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.panel h2 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
+.band { display: grid; grid-template-columns: 56px 1fr 70px; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.band:first-of-type { border-top: 0; }
+.band .title { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.band select, .band input[type=number], .ctl input[type=number] { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; font: inherit; font-size: 11px; padding: 2px 4px; }
+.band input[type=number] { width: 70px; text-align: right; }
+.meter { display: grid; grid-template-columns: 120px 1fr 48px; gap: 8px; align-items: center; padding: 3px 0; }
+.meter > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter .bar { height: 12px; background: var(--meter); border-radius: 3px; overflow: hidden; position: relative; }
+.meter .bar i { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #0d0f12; transition: left 120ms linear; }
+.meter .db { text-align: right; font-variant-numeric: tabular-nums; }
+.empty { color: var(--dim); font-style: italic; }
+.ctl { display: grid; grid-template-columns: 90px 1fr 70px; gap: 8px; align-items: center; padding: 4px 0; }
+.ctl input[type=number] { width: 70px; text-align: right; }
+.hidden { display: none !important; }
+.comp { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 10px; align-items: start; }
+.comp > div { min-width: 0; }
+.comp .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; }
+.comp canvas { width: 180px; height: 150px; background: #0d0f12; border-radius: 4px; border: 1px solid var(--line); }
+.comp .ratio-row { display: flex; align-items: center; gap: 6px; }
+.gr { display: grid; grid-template-columns: 90px 1fr 56px; gap: 8px; align-items: center; padding: 6px 0 0; border-top: 1px solid var(--line); margin-top: 6px; }
+.gr .bar { height: 12px; background: #0d0f12; border-radius: 3px; overflow: hidden; position: relative; }
+.gr .bar i { position: absolute; right: 0; top: 0; bottom: 0; width: 0; background: var(--warn); transition: width 120ms linear; }
+.gr .db { text-align: right; font-variant-numeric: tabular-nums; }
+.vol { display: grid; grid-template-columns: 1fr 70px; gap: 8px; align-items: center; }
+.vol input[type=number] { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; font: inherit; font-size: 11px; padding: 2px 4px; width: 70px; text-align: right; }
+#err { color: var(--bad); font-size: 12px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+footer { color: var(--dim); font-size: 11px; padding: 0 14px 12px; }
+kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ultranet Mixer</h1>
+  <span class="status-item"><span id="dsp-dot" class="dot"></span><b id="dsp-text">connecting</b></span>
+  <span class="status-item">ASRC <span class="leds" id="asrc"></span></span>
+  <span class="status-item">PLL <span id="pll-dot" class="dot"></span><span id="pll-text">?</span></span>
+  <span class="status-item" id="params-text"></span>
+  <span id="err"></span>
+  <span class="spacer"></span>
+  <button id="btn-reload" title="Re-read ParamAddress.dat (after a SigmaStudio compile)">Reload map</button>
+  <button id="btn-apply" title="Re-send every fader/EQ value to the DSP (after a SigmaStudio download)">Apply all</button>
+</header>
+<main>
+  <div id="strips"></div>
+  <div class="master">
+    <div class="panel" id="meters-panel"><h2>Meters</h2><div id="meters"><div class="empty">no *.rms parameters in the map</div></div></div>
+    <div class="panel" id="eq-panel"><h2>Master EQ</h2><div id="eq"></div></div>
+    <div class="panel hidden" id="vol-panel"><h2>Master volume</h2><div id="vol"></div></div>
+    <div class="panel hidden" id="comp-panel"><h2>Master compressor</h2>
+      <div class="comp"><div id="comp"></div><canvas id="comp-curve" width="360" height="300"></canvas></div>
+      <div class="gr"><span class="lbl">gain red.</span><div class="bar"><i id="gr-fill"></i></div><span class="db" id="gr-db">-</span></div>
+    </div>
+  </div>
+</main>
+<footer>Double-click a pan slider to centre it, a fader to reset it to 0 dB. Channel names are stored on the server. Faders at the bottom are off (-inf). LINK joins a pair: one fader and mute for both, pans fixed hard L / hard R, input gain stays per channel. Master volume scales the 32 mixer gains; the compressor writes its 54-entry gain table as 5-word safeloads.</footer>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const NEG_INF = -90;
+let desc = null, state = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: r.statusText }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function showError(e) { $("#err").textContent = e ? String(e.message || e) : ""; }
+
+// at most one request per key every 60 ms, trailing call always sent
+const pending = new Map();
+function throttled(key, fn) {
+  const p = pending.get(key);
+  if (p) { p.fn = fn; return; }
+  const entry = { fn: null, timer: setTimeout(async () => {
+    const e = pending.get(key); pending.delete(key);
+    if (e && e.fn) try { await e.fn(); showError(); } catch (err) { showError(err); }
+  }, 60) };
+  pending.set(key, entry);
+  fn().then(() => showError(), showError);
+}
+
+const fmtDb = v => v <= NEG_INF ? "-inf" : (v > 0 ? "+" : "") + v.toFixed(1) + " dB";
+const fmtPan = v => Math.abs(v) < 0.005 ? "C" : (v < 0 ? "L" : "R") + Math.round(Math.abs(v) * 100);
+const fmtHz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + " kHz" : Math.round(v) + " Hz";
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const range = (min, max, step, value, cls) => { const r = el("input", cls); r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = value; return r; };
+const number = (min, max, step, value) => { const r = el("input"); r.type = "number"; r.min = min; r.max = max; r.step = step; r.value = value; return r; };
+
+// ---------------------------------------------------------------- channel strips
+const stripUi = [];   // per channel: {fader, lvl, pan, mute, panVal}
+function syncStrip(ch) {
+  const u = stripUi[ch], st = state.channels[ch]; if (!u) return;
+  u.fader.value = st.level_db; u.lvl.textContent = fmtDb(st.level_db);
+  u.pan.value = st.pan; u.panVal.textContent = fmtPan(st.pan); u.pan.disabled = isLinked(ch);
+  u.mute.classList.toggle("on", st.mute);
+}
+const isLinked = ch => !!(state.links && state.links[ch >> 1]);
+function buildStrips() {
+  const host = $("#strips"); host.innerHTML = ""; stripUi.length = 0;
+  const ig = desc.controls.input_gain;
+  let pairEl = null;
+  for (let ch = 0; ch < desc.channels; ch++) {
+    const st = state.channels[ch];
+    if (ch % 2 === 0) {
+      pairEl = el("div", "pair" + (isLinked(ch) ? " linked" : ""));
+      host.appendChild(pairEl);
+    }
+    const s = el("div", "strip");
+    s.appendChild(el("div", "num", "CH " + (ch + 1)));
+    const name = el("input", "name"); name.value = st.name; name.title = "channel name (click to edit)";
+    name.addEventListener("change", () => api("/api/set", { control: "name", channel: ch, value: name.value }).then(() => showError(), showError));
+    s.appendChild(name);
+
+    if (ig && ig.resolved && ig.resolved[ch]) {
+      const k = el("div", "knob");
+      k.appendChild(el("span", "lbl", "gain"));
+      const n = number(ig.min, ig.max, 0.5, st.input_gain); n.title = ig.resolved[ch];
+      const r = range(ig.min, ig.max, 0.5, st.input_gain, "h");
+      const send = v => { v = Math.max(ig.min, Math.min(ig.max, +v)); n.value = v; r.value = v; st.input_gain = v;
+        throttled("ig" + ch, () => api("/api/set", { control: "input_gain", channel: ch, value: v })); };
+      n.addEventListener("change", () => send(n.value)); r.addEventListener("input", () => send(r.value));
+      r.addEventListener("dblclick", () => send(0));
+      k.appendChild(r); k.appendChild(n); s.appendChild(k);
+    }
+
+    const panLbl = el("span", "lbl", "pan");
+    const panVal = el("span", "val", fmtPan(st.pan));
+    const pan = range(-1, 1, 0.01, st.pan, "pan"); pan.title = "pan (double-click = centre; fixed while linked)";
+    pan.disabled = isLinked(ch);
+    const sendPan = v => { if (isLinked(ch)) return; pan.value = v; st.pan = +v; panVal.textContent = fmtPan(+v);
+      throttled("pan" + ch, () => api("/api/set", { control: "pan", channel: ch, value: +v })); };
+    pan.addEventListener("input", () => sendPan(pan.value)); pan.addEventListener("dblclick", () => sendPan(0));
+    s.appendChild(panLbl); s.appendChild(pan); s.appendChild(panVal);
+
+    const lvl = el("span", "val", fmtDb(st.level_db));
+    const fader = range(NEG_INF, 10, 0.1, st.level_db, "fader"); fader.title = "level (double-click = 0 dB)";
+    const sendLvl = v => { fader.value = v; st.level_db = +v; lvl.textContent = fmtDb(+v);
+      if (isLinked(ch)) { state.channels[ch ^ 1].level_db = +v; syncStrip(ch ^ 1); }     // server writes both
+      throttled("lvl" + (isLinked(ch) ? "p" + (ch >> 1) : ch), () => api("/api/set", { control: "level", channel: ch, value: +v })); };
+    fader.addEventListener("input", () => sendLvl(fader.value)); fader.addEventListener("dblclick", () => sendLvl(0));
+    const row = el("div", "faderrow");
+    const vm = el("div", "vmeter"); const fill = el("i"); const peak = el("b"); vm.appendChild(fill); vm.appendChild(peak);
+    const det = desc.channel_meters && desc.channel_meters[ch];
+    vm.title = det ? det + " (-60..0 dB)" : "no level detector for this channel";
+    vm.classList.toggle("none", !det);
+    chMeters[ch] = { fill, peak, peakDb: -200, peakT: 0 };
+    row.appendChild(fader); row.appendChild(vm); s.appendChild(row); s.appendChild(lvl);
+
+    const mute = el("button", "mute" + (st.mute ? " on" : ""), "MUTE");
+    mute.addEventListener("click", () => { st.mute = !st.mute; mute.classList.toggle("on", st.mute);
+      if (isLinked(ch)) { state.channels[ch ^ 1].mute = st.mute; syncStrip(ch ^ 1); }
+      api("/api/set", { control: "mute", channel: ch, value: st.mute }).then(() => showError(), showError); });
+    s.appendChild(mute);
+    stripUi[ch] = { fader, lvl, pan, panVal, mute };
+    pairEl.appendChild(s);
+    if (ch % 2 === 0) {
+      const col = el("div", "linkcol");
+      const b = el("button", isLinked(ch) ? "on" : "", "LINK " + (ch + 1) + "+" + (ch + 2));
+      b.title = "stereo link: faders and mute act on both, pans fixed hard L / hard R";
+      b.addEventListener("click", async () => {
+        try { await api("/api/set", { control: "link", channel: ch, value: !isLinked(ch) }); await load(); showError(); } catch (e) { showError(e); }
+      });
+      col.appendChild(b); pairEl.appendChild(col);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- master EQ
+const logPos = (v, lo, hi) => Math.log(v / lo) / Math.log(hi / lo);
+const logVal = (p, lo, hi) => lo * Math.pow(hi / lo, p);
+function buildEq() {
+  const host = $("#eq"); host.innerHTML = "";
+  const bands = Object.keys(desc.eq).sort();
+  let any = false;
+  for (const b of bands) {
+    const cfg = desc.eq[b]; if (!cfg.resolved) continue; any = true;
+    const st = state.eq[b];
+    const d = el("div", "band");
+    const title = el("div", "title"); title.appendChild(el("span", "", "Band " + b));
+    if (cfg.types.length > 1) {
+      const sel = el("select");
+      for (const t of cfg.types) { const o = el("option", "", t); o.value = t; sel.appendChild(o); }
+      sel.value = st.type;
+      sel.addEventListener("change", () => { st.type = sel.value; send(); });
+      title.appendChild(sel);
+    } else title.appendChild(el("span", "lbl", st.type));
+    d.appendChild(title);
+    const send = () => throttled("eq" + b, () => api("/api/eq", { band: b, type: st.type, freq: st.freq, gain_db: st.gain_db, q: st.q }));
+
+    const row = (label, r, n, toUi, fromRange, fromNumber) => {
+      d.appendChild(el("span", "lbl", label)); d.appendChild(r); d.appendChild(n);
+      r.addEventListener("input", () => { fromRange(+r.value); toUi(); send(); });
+      n.addEventListener("change", () => { fromNumber(+n.value); toUi(); send(); });
+    };
+    const fr = range(0, 1, 0.001, logPos(st.freq, 20, 20000)), fn = number(20, 20000, 1, Math.round(st.freq));
+    row("freq", fr, fn, () => { fr.value = logPos(st.freq, 20, 20000); fn.value = Math.round(st.freq); },
+        p => st.freq = Math.round(logVal(p, 20, 20000)), v => st.freq = Math.max(20, Math.min(20000, v)));
+    const gr = range(-15, 15, 0.1, st.gain_db), gn = number(-15, 15, 0.1, st.gain_db);
+    row("gain dB", gr, gn, () => { gr.value = st.gain_db; gn.value = st.gain_db; },
+        v => st.gain_db = v, v => st.gain_db = Math.max(-15, Math.min(15, v)));
+    gr.addEventListener("dblclick", () => { st.gain_db = 0; gr.value = 0; gn.value = 0; send(); });
+    const qr = range(0, 1, 0.001, logPos(st.q, 0.1, 10)), qn = number(0.1, 10, 0.01, st.q);
+    row("Q", qr, qn, () => { qr.value = logPos(st.q, 0.1, 10); qn.value = +st.q.toFixed(2); },
+        p => st.q = +logVal(p, 0.1, 10).toFixed(2), v => st.q = Math.max(0.1, Math.min(10, v)));
+    host.appendChild(d);
+  }
+  $("#eq-panel").classList.toggle("hidden", !any);
+}
+
+// ---------------------------------------------------------------- master volume (virtual: scales all mixer gains) and other master controls
+function buildMasterControls() {
+  const host = $("#vol"); host.innerHTML = "";
+  let seen = false;
+  for (const [key, cfg] of Object.entries(desc.controls)) {
+    if (cfg.section === "channel" || !cfg.resolved) continue;
+    seen = true;
+    const step = cfg.kind === "db" ? 0.1 : (cfg.max - cfg.min) / 200;
+    const v = state.master[key] ?? cfg.default;
+    const row = el("div", "ctl");
+    const lbl = el("span", "lbl", cfg.label || key); lbl.title = cfg.virtual ? "scales all 32 mixer gains (no DSP block)" : cfg.resolved;
+    row.appendChild(lbl);
+    const r = range(cfg.min, cfg.max, step, v), n = number(cfg.min, cfg.max, step, v);
+    const show = () => { n.value = +r.value <= NEG_INF && cfg.kind === "db" ? "" : (+r.value).toFixed(1); n.placeholder = "-inf"; };
+    const send = val => { val = Math.max(cfg.min, Math.min(cfg.max, +val)); r.value = val; state.master[key] = val; show();
+      throttled(key, () => api("/api/set", { control: key, value: val })); };
+    r.addEventListener("input", () => send(r.value)); n.addEventListener("change", () => send(n.value === "" ? cfg.min : n.value));
+    r.addEventListener("dblclick", () => send(cfg.default));
+    show();
+    row.appendChild(r); row.appendChild(n);
+    host.appendChild(row);
+  }
+  $("#vol-panel").classList.toggle("hidden", !seen);
+}
+
+// ---------------------------------------------------------------- master compressor (gain table)
+function drawCurve(curve, info) {
+  const cv = $("#comp-curve"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, lo = -60, hi = 20, span = hi - lo;
+  const X = v => (v - lo) / span * W, Y = v => H - (v - lo) / span * H;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#2a2f37"; ctx.lineWidth = 1;
+  for (let d = lo; d <= hi; d += 10) { ctx.beginPath(); ctx.moveTo(X(d), 0); ctx.lineTo(X(d), H); ctx.moveTo(0, Y(d)); ctx.lineTo(W, Y(d)); ctx.stroke(); }
+  ctx.strokeStyle = "#454b55"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(lo), Y(lo)); ctx.lineTo(X(hi), Y(hi)); ctx.stroke(); ctx.setLineDash([]);
+  if (!curve) return;
+  ctx.strokeStyle = "#4fa3ff"; ctx.lineWidth = 3; ctx.beginPath();
+  let first = true;
+  curve.levels.forEach((L, k) => {
+    const g = curve.gains[k] > 0 ? 20 * Math.log10(curve.gains[k]) : -200;
+    const out = L + g;
+    if (L < lo - 3) return;
+    if (first) { ctx.moveTo(X(L), Y(out)); first = false; } else ctx.lineTo(X(L), Y(out));
+  });
+  ctx.stroke();
+  ctx.fillStyle = "#8a909a"; ctx.font = "20px system-ui"; ctx.fillText("in dB", W - 56, H - 8); ctx.save(); ctx.translate(10, 60); ctx.rotate(-Math.PI / 2); ctx.fillText("out dB", 0, 0); ctx.restore();
+}
+function buildComp() {
+  const info = desc.compressor, host = $("#comp"); host.innerHTML = "";
+  $("#comp-panel").classList.toggle("hidden", !(info && info.resolved));
+  if (!info || !info.resolved) return;
+  const st = state.comp;
+  const send = () => throttled("comp", async () => { const r = await api("/api/comp", { threshold: st.threshold, ratio: st.ratio, knee: st.knee, makeup: st.makeup }); drawCurve(r.curve, info); });
+  const ranges = info.ranges;
+  const row = (label, key, min, max, step, fmt) => {
+    const d = el("div", "ctl"); d.appendChild(el("span", "lbl", label));
+    const r = range(min, max, step, st[key]), n = number(min, max, step, st[key]);
+    const set = v => { v = Math.max(min, Math.min(max, +v)); st[key] = v; r.value = v; n.value = v; send(); };
+    r.addEventListener("input", () => set(r.value)); n.addEventListener("change", () => set(n.value));
+    d.appendChild(r); d.appendChild(n); host.appendChild(d);
+  };
+  row("threshold dB", "threshold", ranges.threshold.min, ranges.threshold.max, 0.5);
+  // ratio: slider 1..max, one extra step = inf
+  const rd = el("div", "ctl"); rd.appendChild(el("span", "lbl", "ratio"));
+  const rmax = ranges.ratio.max, isInf = v => v === "inf";
+  const rr = range(1, rmax + 1, 0.1, isInf(st.ratio) ? rmax + 1 : st.ratio);
+  const rv = el("span", "val");
+  const showRatio = () => rv.textContent = isInf(st.ratio) ? "\u221e : 1" : (+st.ratio).toFixed(1) + " : 1";
+  rr.addEventListener("input", () => { st.ratio = +rr.value > rmax ? "inf" : +rr.value; showRatio(); send(); });
+  showRatio(); rd.appendChild(rr); rd.appendChild(rv); host.appendChild(rd);
+  row("knee dB", "knee", ranges.knee.min, ranges.knee.max, 0.5);
+  row("make-up dB", "makeup", ranges.makeup.min, ranges.makeup.max, 0.5);
+  const note = el("div", "lbl note", info.name + " (" + info.count + " words, " + info.write + ")"); note.title = info.name; host.appendChild(note);
+  if (info.warning) { const w = el("div", "", info.warning); w.style.color = "var(--warn)"; host.appendChild(w); }
+  api("/api/comp").then(r => drawCurve(r.curve, info), showError);
+}
+
+// ---------------------------------------------------------------- meters & status
+const meterEls = new Map();
+const chMeters = [];
+function updateChannelMeters(arr) {
+  const now = performance.now();
+  (arr || []).forEach((db, ch) => {
+    const m = chMeters[ch]; if (!m) return;
+    if (db === null || db === undefined) { m.fill.style.height = "0"; m.peak.classList.remove("on"); return; }
+    const pct = Math.max(0, Math.min(1, (db - MIN_DB) / -MIN_DB));
+    m.fill.style.height = pct * 100 + "%";
+    if (db >= m.peakDb || now - m.peakT > 1500) { m.peakDb = db; m.peakT = now; }   // peak hold 1.5 s
+    const pp = Math.max(0, Math.min(1, (m.peakDb - MIN_DB) / -MIN_DB));
+    m.peak.style.bottom = "calc(" + pp * 100 + "% - 1px)"; m.peak.classList.toggle("on", pp > 0);
+  });
+}
+function buildMeters() {
+  const host = $("#meters"); host.innerHTML = ""; meterEls.clear();
+  if (!desc.meters.length) { host.appendChild(el("div", "empty", "no master *.rms parameters in the map")); }
+  for (const m of desc.meters) {
+    const row = el("div", "meter");
+    row.appendChild(el("span", "", m.label)).title = m.name;
+    const bar = el("div", "bar"); const fill = el("i"); bar.appendChild(fill); row.appendChild(bar);
+    const db = el("span", "db", "-inf"); row.appendChild(db);
+    host.appendChild(row); meterEls.set(m.name, { fill, db });
+  }
+  $("#meters-panel").classList.toggle("hidden", !desc.meters.length);
+  const leds = $("#asrc"); leds.innerHTML = "";
+  for (let i = 0; i < 8; i++) { if (i === 4) leds.appendChild(el("span", "gap")); const s = el("span"); s.title = "ASRC " + i; leds.appendChild(s); }
+}
+const MIN_DB = -60;
+function updateMeters(m) {
+  const dot = $("#dsp-dot"), txt = $("#dsp-text");
+  dot.className = "dot " + (m.connected ? "ok" : "bad");
+  txt.textContent = m.connected ? "DSP link ok" : "DSP unreachable";
+  if (!m.connected) { showError(m.error); updateChannelMeters([]); return; }
+  updateChannelMeters(m.channels);
+  for (const r of m.meters) {
+    const e = meterEls.get(r.name); if (!e) continue;
+    const pct = Math.max(0, Math.min(1, (r.db - MIN_DB) / -MIN_DB)) * 100;
+    e.fill.style.left = pct + "%";
+    e.db.textContent = r.db <= MIN_DB - 20 ? "-inf" : r.db.toFixed(1);
+  }
+  const gr = m.gain_reduction_db;
+  $("#gr-fill").style.width = (gr === null || gr === undefined ? 0 : Math.max(0, Math.min(1, -gr / 30)) * 100) + "%";
+  $("#gr-db").textContent = gr === null || gr === undefined ? "-" : gr.toFixed(1) + " dB";
+  const leds = $("#asrc").querySelectorAll("span:not(.gap)");
+  (m.asrc_bits || []).forEach((on, i) => leds[i] && leds[i].classList.toggle("on", on));
+  const pll = m.pll_lock;
+  $("#pll-dot").className = "dot " + (pll === null ? "" : (pll & 1) ? "ok" : "bad");
+  $("#pll-text").textContent = pll === null ? "?" : ((pll & 1) ? "locked" : "unlocked");
+}
+async function pollMeters() {
+  try { updateMeters(await api("/api/meters")); }
+  catch (e) { updateMeters({ connected: false, error: e.message, meters: [] }); }
+  setTimeout(pollMeters, 200);
+}
+
+function updateParamsText() {
+  const t = desc.mtime ? new Date(desc.mtime * 1000).toLocaleTimeString() : "?";
+  $("#params-text").innerHTML = `<b>${desc.count}</b> params, map ${t}` + (desc.safeload_ok ? "" : ' <span style="color:var(--warn)">no safeload</span>');
+  if (desc.error) showError(desc.error);
+}
+
+async function load() {
+  [desc, state] = await Promise.all([api("/api/params"), api("/api/state").then(s => s.state)]);
+  buildStrips(); buildEq(); buildMasterControls(); buildComp(); buildMeters(); updateParamsText();
+}
+
+$("#btn-reload").addEventListener("click", async () => {
+  try { await api("/api/reload", {}); await load(); showError(); } catch (e) { showError(e); }
+});
+$("#btn-apply").addEventListener("click", async () => {
+  try { const r = await api("/api/apply", {}); showError(r.errors.length ? r.errors.join("; ") : ""); $("#dsp-text").textContent = `applied ${r.writes} writes`; } catch (e) { showError(e); }
+});
+
+load().then(pollMeters, e => { showError(e); setTimeout(() => location.reload(), 3000); });
+})();
+</script>
+</body>
+</html>

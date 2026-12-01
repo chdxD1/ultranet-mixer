@@ -1,0 +1,108 @@
+# Parameter names for the Mojo FPGA mixer (fpga/PROTOCOL.md), ParamAddress.dat style:
+# name<TAB>decimal word address. Used by dsp/web/server.py --fpga through mapping_fpga.json.
+# 0x000..0x1FF are writable coefficients (8.24), 0x200..0x213 the read-only status meters.
+# 0x0FE / 0x0FF hold the engine constants -1.0 / 1.0 (not named here, do not write them).
+#
+# input gain of channel i (meters are taken after it)
+Fpga.gin0	0
+Fpga.gin1	1
+Fpga.gin2	2
+Fpga.gin3	3
+Fpga.gin4	4
+Fpga.gin5	5
+Fpga.gin6	6
+Fpga.gin7	7
+Fpga.gin8	8
+Fpga.gin9	9
+Fpga.gin10	10
+Fpga.gin11	11
+Fpga.gin12	12
+Fpga.gin13	13
+Fpga.gin14	14
+Fpga.gin15	15
+# gain of channel i into the left / right mix bus
+Fpga.gl00	16
+Fpga.gl01	17
+Fpga.gl02	18
+Fpga.gl03	19
+Fpga.gl04	20
+Fpga.gl05	21
+Fpga.gl06	22
+Fpga.gl07	23
+Fpga.gl08	24
+Fpga.gl09	25
+Fpga.gl10	26
+Fpga.gl11	27
+Fpga.gl12	28
+Fpga.gl13	29
+Fpga.gl14	30
+Fpga.gl15	31
+Fpga.gr00	32
+Fpga.gr01	33
+Fpga.gr02	34
+Fpga.gr03	35
+Fpga.gr04	36
+Fpga.gr05	37
+Fpga.gr06	38
+Fpga.gr07	39
+Fpga.gr08	40
+Fpga.gr09	41
+Fpga.gr10	42
+Fpga.gr11	43
+Fpga.gr12	44
+Fpga.gr13	45
+Fpga.gr14	46
+Fpga.gr15	47
+# master EQ biquads, FPGA band b = UI band b+1, ADI convention y = B0 x + B1 x1 + B2 x2 + A1 y1 + A2 y2
+Fpga.eq.B0_1	64
+Fpga.eq.B1_1	65
+Fpga.eq.B2_1	66
+Fpga.eq.A1_1	67
+Fpga.eq.A2_1	68
+Fpga.eq.B0_2	69
+Fpga.eq.B1_2	70
+Fpga.eq.B2_2	71
+Fpga.eq.A1_2	72
+Fpga.eq.A2_2	73
+Fpga.eq.B0_3	74
+Fpga.eq.B1_3	75
+Fpga.eq.B2_3	76
+Fpga.eq.A1_3	77
+Fpga.eq.A2_3	78
+Fpga.eq.B0_4	79
+Fpga.eq.B1_4	80
+Fpga.eq.B2_4	81
+Fpga.eq.A1_4	82
+Fpga.eq.A2_4	83
+# compressor detector / gain smoothing one-pole coefficients, 1 - exp(-1 / (tau * 48000))
+Fpga.comp.att	96
+Fpga.comp.rel	97
+Fpga.comp.gatt	98
+Fpga.comp.grel	99
+# compressor gain table, 256 words (bucket idx = 8 p + m of the mean-square envelope)
+Fpga.comp.table	256
+# status meters (read only): peak abs after input gain, 0x01000000 = 0 dBFS
+Fpga.meter.ch0	512
+Fpga.meter.ch1	513
+Fpga.meter.ch2	514
+Fpga.meter.ch3	515
+Fpga.meter.ch4	516
+Fpga.meter.ch5	517
+Fpga.meter.ch6	518
+Fpga.meter.ch7	519
+Fpga.meter.ch8	520
+Fpga.meter.ch9	521
+Fpga.meter.ch10	522
+Fpga.meter.ch11	523
+Fpga.meter.ch12	524
+Fpga.meter.ch13	525
+Fpga.meter.ch14	526
+Fpga.meter.ch15	527
+# output peaks after the compressor, applied compressor gain, detector mean-square envelope
+Fpga.meter.outL	528
+Fpga.meter.outR	529
+Fpga.meter.gain	530
+Fpga.meter.env	531
+# atomic update staging (fpga_client.FpgaClient.safeload)
+Fpga.sl.stage	128
+Fpga.sl.commit	160

@@ -1,0 +1,183 @@
+{
+ "_comment": "mapping.json for the Mojo FPGA mixer (server.py --fpga, names from fpga_params.dat, protocol in fpga/PROTOCOL.md). Same pattern rules as mapping.json. Atomic multi-word updates (EQ bands) go through the FPGA's staging buffer + commit word (fpga_client.FpgaClient.safeload); single words are applied as they arrive.",
+ "fs": 48000,
+ "channels": 16,
+ "registers": {
+  "_comment": "pseudo registers of fpga_client.py: 0xF000 lock word (lane 0 -> bits 0..3, lane 1 -> bits 4..7), 0xF001 I2S DPLL lock, 0xF002 status packets arriving, 0xF003 wr_count, 0xF004 flags0 | flags1 << 8, 0xF010..0xF015 lane counters",
+  "asrc_lock": "0xF000",
+  "pll_lock": "0xF001",
+  "core_status": "0xF002"
+ },
+ "safeload": {
+  "data": "Fpga.sl.stage",
+  "address": "Fpga.sl.commit",
+  "num_lower": "Fpga.sl.commit",
+  "settle_ms": 0,
+  "_comment": "32-word staging buffer at 0x080, commit word {count<<16|target} at 0x0A0; names only so the server treats EQ writes as safeloads"
+ },
+ "meters": {
+  "pattern": "Fpga.meter.out?",
+  "format": "peak",
+  "floor_db": -100,
+  "_channels": "per-channel peak meters after the input gain, index = channel 0..15",
+  "channels": [
+   "Fpga.meter.ch0",
+   "Fpga.meter.ch1",
+   "Fpga.meter.ch2",
+   "Fpga.meter.ch3",
+   "Fpga.meter.ch4",
+   "Fpga.meter.ch5",
+   "Fpga.meter.ch6",
+   "Fpga.meter.ch7",
+   "Fpga.meter.ch8",
+   "Fpga.meter.ch9",
+   "Fpga.meter.ch10",
+   "Fpga.meter.ch11",
+   "Fpga.meter.ch12",
+   "Fpga.meter.ch13",
+   "Fpga.meter.ch14",
+   "Fpga.meter.ch15"
+  ],
+  "labels": {
+   "Fpga.meter.outL": "Out L",
+   "Fpga.meter.outR": "Out R",
+   "Fpga.meter.gain": "Comp gain",
+   "Fpga.meter.env": "Comp detector"
+  },
+  "gain_reduction": {
+   "_comment": "gr_db = 20 log10(gain) - makeup_db, gain = smoothed compressor gain actually applied",
+   "gain": "Fpga.meter.gain"
+  }
+ },
+ "mixer": {
+  "left": "Fpga.gl{ch:02d}",
+  "right": "Fpga.gr{ch:02d}",
+  "pan_law": "constant_power",
+  "level_min_db": -90,
+  "level_max_db": 10,
+  "master_volume": {
+   "min_db": -90,
+   "max_db": 6,
+   "default_db": 0
+  }
+ },
+ "eq": {
+  "pattern": "Fpga.eq.{coef}_{band}",
+  "coefs": [
+   "B0",
+   "B1",
+   "B2",
+   "A1",
+   "A2"
+  ],
+  "bands": {
+   "1": {
+    "types": [
+     "peaking",
+     "lowshelf"
+    ],
+    "default": {
+     "type": "peaking",
+     "freq": 100,
+     "gain_db": 0,
+     "q": 0.707
+    }
+   },
+   "2": {
+    "types": [
+     "peaking"
+    ],
+    "default": {
+     "type": "peaking",
+     "freq": 1000,
+     "gain_db": 0,
+     "q": 1.0
+    }
+   },
+   "3": {
+    "types": [
+     "peaking"
+    ],
+    "default": {
+     "type": "peaking",
+     "freq": 4000,
+     "gain_db": 0,
+     "q": 1.0
+    }
+   },
+   "4": {
+    "types": [
+     "peaking",
+     "highshelf"
+    ],
+    "default": {
+     "type": "peaking",
+     "freq": 8000,
+     "gain_db": 0,
+     "q": 0.707
+    }
+   }
+  }
+ },
+ "controls": {
+  "input_gain": {
+   "section": "channel",
+   "label": "Input gain",
+   "pattern": "Fpga.gin{ch}",
+   "kind": "db",
+   "min": -60,
+   "max": 20,
+   "default": 0
+  },
+  "master_volume": {
+   "section": "master",
+   "label": "Master volume",
+   "virtual": "mixer_scale",
+   "kind": "db",
+   "min": -90,
+   "max": 6,
+   "default": 0
+  }
+ },
+ "compressor": {
+  "points": "Fpga.comp.table",
+  "count": 256,
+  "levels": "fpga_buckets",
+  "default_table": {
+   "gain": 1.0,
+   "last": 1.0
+  },
+  "write": "direct",
+  "detector": {
+   "_comment": "time constants -> one-pole coefficients 1 - exp(-1 / (tau * fs)), written with every compressor update",
+   "attack_ms": 5,
+   "release_ms": 150,
+   "gain_ms": 2,
+   "attack": "Fpga.comp.att",
+   "release": "Fpga.comp.rel",
+   "gain_attack": "Fpga.comp.gatt",
+   "gain_release": "Fpga.comp.grel"
+  },
+  "threshold": {
+   "min": -60,
+   "max": 0,
+   "default": 0
+  },
+  "ratio": {
+   "min": 1,
+   "max": 20,
+   "default": 1,
+   "inf": "inf"
+  },
+  "knee": {
+   "min": 0,
+   "max": 30,
+   "default": 0
+  },
+  "makeup": {
+   "min": 0,
+   "max": 24,
+   "default": 0
+  }
+ }
+}
