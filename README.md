@@ -5,8 +5,8 @@
   Two Ultranet pairs in, a tiny FPGA decodes them, and either the FPGA or an ADAU1466 DSP does the mixing.
 </p>
 
-> **Status: works on the bench, one lane tested.** Lane 0 (pair 1-2) runs with zero decode errors,
-> audio plays through both back ends, the web UI controls both. Lane 1 waits for the second receiver.
+> **Status: works on the bench, both lanes.** Both pairs decode with zero errors, all 16 channels
+> reach the mixer, audio plays through both back ends, the web UI controls both.
 > Everything here is reverse engineered and hobby grade. No affiliation with Behringer or Music Tribe.
 
 ## What this is
